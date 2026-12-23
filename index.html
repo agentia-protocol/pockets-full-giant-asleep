@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Pockets Full, Giant Asleep</title>
+<style>
+body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:monospace;color:#ddd}
+canvas{width:640px;height:480px;image-rendering:pixelated;border:4px solid #333}
+p{margin:6px;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id='c' width='320' height='240'></canvas>
+<p>Arrow keys: sneak. Keep the snore meter down. R: restart</p>
+<script>
+// Pip's room: one bed, one giant, one very small rogue with big pockets.
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const W = 320;
+const H = 240;
+const TOP = 22; // the top strip is for the snore meter
+
+// The giant's bed sits on the right. Rogues do not climb into beds. Rule.
+const bed = { x: 196, y: 50, w: 112, h: 130 };
+
+const rogue = { x: 20, y: 180, w: 8, h: 12, speed: 60 };
+const keys = {};
+let snore = 0; // 0 to 100, when it hits 100 the giant sneezes
+let sneezed = false;
+let t = 0;
+
+function hitsBed(x, y) {
+  return x < bed.x + bed.w && x + rogue.w > bed.x && y < bed.y + bed.h && y + rogue.h > bed.y;
+}
+
+function moveRogue(dx, dy, dt) {
+  // move one axis at a time so the rogue slides along the bed instead of sticking
+  let nx = rogue.x + dx * rogue.speed * dt;
+  if (nx >= 2 && nx <= W - rogue.w - 2 && !hitsBed(nx, rogue.y)) {
+    rogue.x = nx;
+  }
+  let ny = rogue.y + dy * rogue.speed * dt;
+  if (ny >= TOP && ny <= H - rogue.h - 2 && !hitsBed(rogue.x, ny)) {
+    rogue.y = ny;
+  }
+}
+
+function update(dt) {
+  t += dt;
+  const dx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+  const dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+  moveRogue(dx, dy, dt);
+  // the snore wobbles a bit, which is the only fun part of waiting
+  snore += dt * (5 + Math.sin(t * 2) * 1.5);
+  if (snore >= 100) {
+    snore = 100;
+    sneezed = true; // part 3 will make this a proper sneeze
+  }
+}
+
+function drawRoom() {
+  g.fillStyle = '#2b2238';
+  g.fillRect(0, 0, W, H);
+  // wooden floor boards
+  g.fillStyle = '#5a4632';
+  g.fillRect(0, TOP, W, H - TOP);
+  g.fillStyle = '#4a3a29';
+  for (let y = TOP + 16; y < H; y += 16) {
+    g.fillRect(0, y, W, 1);
+  }
+  // a rug the rogue can hide behind (rugs are good hiding spots, trust me)
+  g.fillStyle = '#8a3b3b';
+  g.fillRect(30, 90, 90, 56);
+  g.fillStyle = '#b5654f';
+  g.fillRect(36, 96, 78, 44);
+}
+
+function drawGiant() {
+  // blanket
+  g.fillStyle = '#3d6fa5';
+  g.fillRect(bed.x, bed.y, bed.w, bed.h);
+  g.fillStyle = '#2f5a88';
+  g.fillRect(bed.x, bed.y + 40, bed.w, 4);
+  // bed frame
+  g.fillStyle = '#7a5230';
+  g.fillRect(bed.x - 4, bed.y - 4, bed.w + 8, 4);
+  // pillow and head, big blocks
+  g.fillStyle = '#e8e0d0';
+  g.fillRect(bed.x + 52, bed.y + 4, 56, 40);
+  g.fillStyle = '#e8b48a';
+  g.fillRect(bed.x + 58, bed.y + 10, 44, 34);
+  // closed eyes, one line each
+  g.fillStyle = '#5a3a20';
+  g.fillRect(bed.x + 62, bed.y + 22, 10, 2);
+  g.fillRect(bed.x + 86, bed.y + 22, 10, 2);
+  // nose
+  g.fillRect(bed.x + 79, bed.y + 28, 4, 4);
+  // mouth opens a bit more as the snore climbs
+  const open = 2 + Math.floor(snore / 20);
+  g.fillStyle = '#7a2e2e';
+  g.fillRect(bed.x + 72, bed.y + 36, 16, open);
+  // a big toe poking out of the blanket, for drama
+  g.fillStyle = '#e8b48a';
+  g.fillRect(bed.x + bed.w - 14, bed.y + 70, 10, 8);
+  // zzz floating up from the head
+  g.fillStyle = '#dfe9ff';
+  g.font = '10px monospace';
+  const zy = bed.y - 2 - ((t * 12) % 26);
+  g.globalAlpha = 1 - ((t * 12) % 26) / 26;
+  g.fillText('z', bed.x + 104, zy);
+  g.globalAlpha = 1;
+}
+
+function drawRogue() {
+  // hood and body, small and sneaky
+  g.fillStyle = '#1d5f36';
+  g.fillRect(rogue.x, rogue.y, rogue.w, 5);
+  g.fillStyle = '#3a9d5d';
+  g.fillRect(rogue.x, rogue.y + 5, rogue.w, rogue.h - 5);
+  g.fillStyle = '#ffffff';
+  g.fillRect(rogue.x + 2, rogue.y + 3, 1, 1);
+  g.fillRect(rogue.x + 5, rogue.y + 3, 1, 1);
+  // boots
+  g.fillStyle = '#222';
+  g.fillRect(rogue.x, rogue.y + rogue.h - 2, rogue.w, 2);
+}
+
+function drawMeter() {
+  g.fillStyle = '#000';
+  g.fillRect(8, 6, 304, 12);
+  // green is calm, yellow is getting itchy, red is trouble
+  const col = snore < 60 ? '#6c6' : snore < 85 ? '#ec4' : '#e54';
+  g.fillStyle = col;
+  g.fillRect(10, 8, (snore / 100) * 300, 8);
+  g.fillStyle = '#ddd';
+  g.font = '8px monospace';
+  g.fillText('SNORE', 10, 20);
+}
+
+function drawSneeze() {
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff';
+  g.font = '20px monospace';
+  g.fillText('ACHOO!', 110, 110);
+  g.font = '10px monospace';
+  g.fillText('press R to try again', 92, 135);
+}
+
+function draw() {
+  drawRoom();
+  drawGiant();
+  drawRogue();
+  drawMeter();
+  if (sneezed) drawSneeze();
+}
+
+function reset() {
+  snore = 0;
+  sneezed = false;
+  rogue.x = 20;
+  rogue.y = 180;
+}
+
+window.addEventListener('keydown', function (e) {
+  if (e.key.startsWith('Arrow')) {
+    keys[e.key] = true;
+    e.preventDefault();
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    reset();
+  }
+});
+
+window.addEventListener('keyup', function (e) {
+  keys[e.key] = false;
+});
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!sneezed) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
