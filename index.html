@@ -115,7 +115,32 @@ update = function (dt) {
   if (!before && sneezed) onSneeze(); // only the first frame of a sneeze counts
 };
 
+function drawWin() {
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ff0';
+  g.font = '20px monospace';
+  g.fillText('POCKETS FULL!', 60, 110);
+  g.fillStyle = '#fff';
+  g.font = '10px monospace';
+  g.fillText('The giant sleeps on. You win.', 56, 135);
+  g.fillText('SCORE ' + score + '   BEST ' + best, 80, 150);
+  g.fillText('press R to play again', 80, 165);
+}
+
 draw = function () {
+  if (pockets >= 10) {
+    // ten pockets is a win: the snore stops mattering, the best score gets updated
+    score = pockets * 10;
+    if (score > best) best = score;
+    drawRoom();
+    drawItems();
+    drawGiant();
+    drawRogue();
+    drawMeter();
+    drawWin();
+    return;
+  }
   drawRoom();
   drawItems();
   drawGiant();
