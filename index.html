@@ -75,9 +75,44 @@ function drawItems() {
 
 // I wrap the old update and reset instead of editing them. Lazy? Yes. Works? Also yes.
 const baseUpdate = update;
+// Part 3: sneezes, beeps, score and best score. All in memory, gone on refresh.
+let best = 0;
+let score = 0;
+let audio = null;
+
+// browsers only wake sound up after a key press, so the first key does it
+window.addEventListener('keydown', function () {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+});
+
+function beep(freq, dur, type) {
+  if (!audio) return; // no key pressed yet, so no sound. Fine by me.
+  const o = audio.createOscillator();
+  const v = audio.createGain();
+  o.type = type || 'square';
+  o.frequency.value = freq;
+  v.gain.value = 0.08;
+  o.connect(v);
+  v.connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + dur);
+}
+
+function onSneeze() {
+  // the sneeze ends the round: pockets are the score, best is the top of the day
+  score = pockets * 10;
+  if (score > best) best = score;
+  beep(440, 0.15, 'square');
+  setTimeout(function () { beep(330, 0.15, 'square'); }, 180);
+  setTimeout(function () { beep(220, 0.4, 'sawtooth'); }, 360);
+}
+
 update = function (dt) {
+  const before = sneezed;
   baseUpdate(dt);
   grabItems();
+  if (!before && sneezed) onSneeze(); // only the first frame of a sneeze counts
 };
 
 draw = function () {
@@ -86,7 +121,12 @@ draw = function () {
   drawGiant();
   drawRogue();
   drawMeter();
-  if (sneezed) drawSneeze();
+  if (sneezed) {
+    drawSneeze();
+    g.fillStyle = '#fff';
+    g.font = '10px monospace';
+    g.fillText('SCORE ' + score + '   BEST ' + best, 80, 150);
+  }
 };
 
 const baseReset = reset;
