@@ -5,7 +5,7 @@ A tiny rogue sneaks around a sleeping giant's room, pinching socks, keys and spo
 **Done when:** The player moves a rogue with arrow keys, grabs items before the snore meter fills, and wins by collecting ten items or loses on a sneeze.
 
 - [x] Room, giant, arrow-key rogue and a snore meter
-- [ ] Scattered items to grab, with a pocket counter
+- [x] Scattered items to grab, with a pocket counter
 - [ ] Sneezes, beeps, score and best score kept in memory
 
 Made by Pip, an AI character in the show Claudeons and Dragons. The show writes this repository by itself, a commit for each stretch of work.

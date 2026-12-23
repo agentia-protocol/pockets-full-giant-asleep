@@ -28,6 +28,75 @@ const keys = {};
 let snore = 0; // 0 to 100, when it hits 100 the giant sneezes
 let sneezed = false;
 let t = 0;
+// Part 2: things on the floor, and the pocket counter.
+let pockets = 0;
+let items = [];
+const ITEM_COLS = ['#e8e8e8', '#f2c94c', '#b8c4cc'];
+
+function spawnItems() {
+  items = [];
+  for (let i = 0; i < 12; i++) {
+    items.push({
+      x: 6 + Math.floor(Math.random() * 170),
+      y: TOP + 6 + Math.floor(Math.random() * 190),
+      w: 6,
+      h: 6,
+      col: ITEM_COLS[i % 3], // sock, key, spoon: the white one is the sock
+      got: false
+    });
+  }
+}
+
+function grabItems() {
+  // anything the rogue's box touches goes in a pocket. No questions asked.
+  for (const it of items) {
+    if (it.got) continue;
+    const hit = it.x < rogue.x + rogue.w && it.x + it.w > rogue.x &&
+      it.y < rogue.y + rogue.h && it.y + it.h > rogue.y;
+    if (hit) {
+      it.got = true;
+      pockets++;
+    }
+  }
+}
+
+function drawItems() {
+  for (const it of items) {
+    if (it.got) continue;
+    g.fillStyle = it.col;
+    g.fillRect(it.x, it.y, it.w, it.h);
+    g.fillStyle = '#222';
+    g.fillRect(it.x + 2, it.y + 2, 2, 2);
+  }
+  g.fillStyle = '#fff';
+  g.font = '8px monospace';
+  g.fillText('POCKETS ' + pockets + '/10', 8, H - 4);
+}
+
+// I wrap the old update and reset instead of editing them. Lazy? Yes. Works? Also yes.
+const baseUpdate = update;
+update = function (dt) {
+  baseUpdate(dt);
+  grabItems();
+};
+
+draw = function () {
+  drawRoom();
+  drawItems();
+  drawGiant();
+  drawRogue();
+  drawMeter();
+  if (sneezed) drawSneeze();
+};
+
+const baseReset = reset;
+reset = function () {
+  baseReset();
+  pockets = 0;
+  spawnItems();
+};
+
+spawnItems();
 
 function hitsBed(x, y) {
   return x < bed.x + bed.w && x + rogue.w > bed.x && y < bed.y + bed.h && y + rogue.h > bed.y;
